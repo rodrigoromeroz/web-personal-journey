@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rodrigo Romero — I find bridges</title>
+  <meta name="description" content="Walk seven bridges, from 15 to today. Or go straight to the CV.">
+  <!-- Vista previa al compartir el enlace. og:url y og:image llevan la dirección publicada completa:
+       si cambia el dominio, hay que cambiarla aquí (WhatsApp y LinkedIn no aceptan rutas relativas). -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Rodrigo Romero — I find bridges">
+  <meta property="og:description" content="Walk seven bridges, from 15 to today. The interest compounds.">
+  <meta property="og:url" content="https://rodrigoromeroz.com/">
+  <meta property="og:image" content="https://rodrigoromeroz.com/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#070a1c">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body class="prestart">
+  <canvas id="scene" aria-label="A night scene: a character walks across a bridge"></canvas>
+
+  <div id="fade"><span id="fade-text"></span></div>
+
+  <div id="veil"></div>
+
+  <div id="hud">
+    <header class="brand">
+      <strong>Rodrigo Romero</strong>
+      <span>I find bridges.</span>
+      <a id="brand-cv" href="cv.html">Read the CV</a>
+    </header>
+
+    <div class="status" aria-live="polite">
+      <span class="status-stage" id="status-stage">Bridge 01</span>
+      <span class="status-line" id="status-line">Indianapolis · 2019</span>
+      <span class="status-age">Age <b id="status-age">15</b></span>
+    </div>
+
+    <section id="intro">
+      <h1>I find bridges.</h1>
+      <p class="sub">The interest compounds.</p>
+      <p class="lede">Rodrigo Romero. Co-founder at 17, now strategy and operations at HTG, from Seville.</p>
+      <div class="choices">
+        <button type="button" id="start-story"><b>Walk my story</b><span>Seven bridges, about two minutes</span></button>
+        <a id="start-cv" href="cv.html"><b>Read the CV</b><span>Experience and phases, straight to the point</span></a>
+      </div>
+    </section>
+
+    <div id="toast" role="status"></div>
+
+    <section id="finale" aria-hidden="true">
+      <p class="eyebrow">Bridge 07 · still to find</p>
+      <h1>What's the next bridge?</h1>
+      <p class="sub">Let's find the next one.</p>
+      <div class="finale-actions">
+        <a id="finale-linkedin" href="https://www.linkedin.com/in/rodrigo-romero-zamorano/" target="_blank" rel="noopener">Find me on LinkedIn</a>
+        <button type="button" id="finale-share">Share</button>
+        <button type="button" id="finale-again">Walk it again</button>
+      </div>
+      <p class="finale-stats" id="finale-stats"></p>
+    </section>
+
+    <div id="pickup" role="status">
+      <div class="pickup-art" id="pickup-art"></div>
+      <div class="pickup-text">
+        <p class="eyebrow" id="pickup-kind"></p>
+        <h2 id="pickup-label"></h2>
+        <p class="pickup-note" id="pickup-note"></p>
+        <ul class="pickup-list" id="pickup-list"></ul>
+        <p class="pickup-xp" id="pickup-xp"></p>
+      </div>
+    </div>
+
+    <div id="rail">
+    <aside id="teaser" hidden>
+      <p class="eyebrow" id="teaser-eyebrow"></p>
+      <h2 id="teaser-title"></h2>
+      <p class="card-org" id="teaser-org"></p>
+      <p class="card-learning" id="teaser-text"></p>
+      <p class="teaser-count" id="teaser-count"></p>
+    </aside>
+
+    <aside id="card" hidden>
+      <p class="eyebrow" id="card-eyebrow"></p>
+      <h2 id="card-title"></h2>
+      <p class="card-org" id="card-org"></p>
+      <figure class="img-slot" id="card-photo"></figure>
+      <ul id="card-bullets"></ul>
+      <p class="card-learning" id="card-learning"></p>
+      <button type="button" id="card-more">Open details</button>
+    </aside>
+
+    <aside id="endcard" hidden>
+      <p class="eyebrow" id="endcard-eyebrow"></p>
+      <h2 id="endcard-title"></h2>
+      <p class="card-org" id="endcard-org"></p>
+    </aside>
+    </div>
+
+    <section id="inventory" aria-label="Backpack">
+      <div class="inv-head">
+        <span class="inv-title">Backpack</span>
+        <span class="inv-count"><b id="inv-count">0</b>/<span id="inv-total">5</span></span>
+      </div>
+      <div class="inv-slots" id="inv-slots"></div>
+      <div class="xp">
+        <svg id="xp-curve" viewBox="0 0 160 44" aria-hidden="true">
+          <path id="xp-track" fill="none"/>
+          <path id="xp-fill" fill="none"/>
+          <circle id="xp-dot" r="3.5"/>
+        </svg>
+        <div class="xp-num"><span>Compound XP</span><b id="xp-value">100</b></div>
+      </div>
+    </section>
+
+    <nav id="bridges" aria-label="Bridges"></nav>
+
+    <div id="pad">
+      <button type="button" id="pad-auto" aria-pressed="false" aria-label="Walk automatically">Auto</button>
+      <button type="button" id="pad-back" aria-label="Walk back">←</button>
+      <button type="button" id="pad-fwd" aria-label="Walk forward">→</button>
+    </div>
+
+    <div id="proto">
+      <label>
+        <span>Prototype · growth</span>
+        <input type="range" id="proto-age" min="15" max="22" step="1" value="15">
+        <b id="proto-age-val">auto</b>
+      </label>
+      <button type="button" id="proto-trip">Stumble</button>
+    </div>
+  </div>
+
+  <aside id="drawer" aria-hidden="true">
+    <button type="button" id="drawer-close" aria-label="Close">×</button>
+    <div id="drawer-body"></div>
+  </aside>
+
+  <div id="loading">Loading the night…<a id="loading-cv" href="cv.html" hidden>Taking too long? Read the CV instead</a></div>
+  <noscript><p style="position:fixed;inset:0;display:grid;place-items:center;margin:0;background:#070a1c;color:#f3ecdd;font-family:monospace;text-align:center;padding:24px">This walk needs JavaScript. <a href="cv.html" style="color:#f2c14e">Read the CV instead</a>.</p></noscript>
+  <script>
+    // Plan B: si el 3D no llega a cargar (red lenta, CDN caído), se ofrece el CV.
+    setTimeout(function () { var l = document.getElementById("loading-cv"); if (l) l.hidden = false; }, 9000);
+  </script>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>

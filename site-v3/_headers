@@ -1,0 +1,5 @@
+# Cloudflare Pages: que el navegador revalide siempre el código (evita ver versiones antiguas tras una subida).
+/*
+  Cache-Control: no-cache
+/og.jpg
+  Cache-Control: public, max-age=86400

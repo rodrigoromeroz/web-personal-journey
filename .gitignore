@@ -1,0 +1,6 @@
+# Solo se publica la web del juego (site-v3) y este README.
+/*
+!/.gitignore
+!/README.md
+!/site-v3/
+.DS_Store
