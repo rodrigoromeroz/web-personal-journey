@@ -3,7 +3,7 @@
 // Por el camino: Torre Sevilla (el rascacielos de la Cartuja) y, a lo lejos, la Giralda.
 import * as THREE from "three";
 import { W, glow, lit, mat, mesh } from "../util.js";
-import { curbs, railing, lamps, sign, tree, palm } from "../props.js";
+import { curbs, railing, lamps, sign, tree, palm, caption } from "../props.js";
 import { giralda } from "./triana.js";
 
 export function build({ set, x0, L, deckY }) {
@@ -83,6 +83,8 @@ export function build({ set, x0, L, deckY }) {
   tower.position.set(x0 + 62, quayTop, quayZ - 26); set.add(tower);
 
   giralda(set, x0 + 128, quayTop, quayZ - 70, 0.55);
+  caption(set, x0 + 62, quayTop + 64, quayZ - 26, "Torre Sevilla", 4.2);
+  caption(set, x0 + 128, quayTop + 32, quayZ - 70, "La Giralda", 5.6);
 
   // Orilla de salida: naranjos y cartel.
   [[-5, -5.5, 0.9], [-10, -7, 1.0]].forEach(([x, z, sc]) => tree(set, x0 + x, z, sc, { oranges: true }));

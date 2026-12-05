@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { W, WATER, glow, lit, mat, mesh } from "../util.js";
-import { curbs, railing, lamps, sign, tree } from "../props.js";
+import { curbs, railing, lamps, sign, tree, caption } from "../props.js";
 
 export function build({ set, x0, L, deckY }) {
   const ironM = new THREE.MeshStandardMaterial({ color: 0x5d6c7c, roughness: 0.5, metalness: 0.35, emissive: 0x1c2634, emissiveIntensity: 0.7 });
@@ -19,12 +19,15 @@ export function build({ set, x0, L, deckY }) {
   };
 
   // Tablero alto.
+  // El tablero arranca y acaba justo donde termina la orilla (no 1 m dentro): si se monta sobre ella a la misma altura,
+  // las dos superficies parpadean (z-fighting).
+  const LAP = 0.15;
   const s = new THREE.Shape();
-  s.moveTo(x0 - 1, 0);
+  s.moveTo(x0 - LAP, 0);
   for (let x = x0; x <= x0 + L; x += 1) s.lineTo(x, deckY(x));
-  s.lineTo(x0 + L + 1, 0); s.lineTo(x0 + L + 1, -0.5);
+  s.lineTo(x0 + L + LAP, 0); s.lineTo(x0 + L + LAP, -0.5);
   for (let x = x0 + L; x >= x0; x -= 1) s.lineTo(x, deckBot(x));
-  s.lineTo(x0 - 1, -0.5); s.closePath();
+  s.lineTo(x0 - LAP, -0.5); s.closePath();
   const slab = new THREE.ExtrudeGeometry(s, { depth: W, bevelEnabled: false });
   slab.translate(0, 0, -W / 2);
   set.add(mesh(slab, ironM));
@@ -61,9 +64,10 @@ export function build({ set, x0, L, deckY }) {
   const low = mesh(new THREE.BoxGeometry(L + 2, 0.4, W - 0.6), ironM); low.position.set(mid, LOWER_DECK, 0); set.add(low);
   for (let x = x0 + 4; x < x0 + L; x += 6) { const l = glow(0xffc56e, 1.8, 0.55); l.position.set(x, LOWER_DECK + 0.9, W / 2 - 0.4); set.add(l); }
 
-  // Pilas de granito en los dos extremos.
+  // Pilas de granito en los dos extremos. La cara superior queda 12 cm por debajo de la orilla y del tablero:
+  // a la misma altura (y = 0) parpadeaba contra la hierba y asomaba como una losa clara a los lados del paso.
   for (const px of [x0 - 0.2, x0 + L + 0.2]) {
-    const p = mesh(new RoundedBoxGeometry(3, 9, W + 2.2, 4, 0.3), granite); p.position.set(px, -4.5, 0); set.add(p);
+    const p = mesh(new RoundedBoxGeometry(3, 9, W + 2.2, 4, 0.3), granite); p.position.set(px, -4.62, 0); set.add(p);
   }
 
   railing(set, x0, L, deckY);
@@ -115,6 +119,7 @@ export function build({ set, x0, L, deckY }) {
     const clock = new THREE.Mesh(new THREE.CircleGeometry(1.1, 20), new THREE.MeshBasicMaterial({ color: 0xfff1c0 })); clock.position.set(0, 37, 2.21); t.add(clock);
     const halo = glow(0xffd9a0, 40, 0.3); halo.position.y = 34; t.add(halo);
     t.position.set(x0 + L * 0.8, quayTop + 16, quayZ - 46); set.add(t);
+    caption(set, x0 + L * 0.8, quayTop + 72, quayZ - 46, "Torre dos Clérigos", 4.6);
   }
 
   // Gaia: Mosteiro da Serra do Pilar (iglesia circular con cúpula) sobre un alto, al final del puente.
@@ -126,6 +131,7 @@ export function build({ set, x0, L, deckY }) {
     const top = mesh(new THREE.CylinderGeometry(0.7, 0.8, 1.6, 10), wh, { cast: false }); top.position.y = 16.6; g.add(top);
     const halo = glow(0xffe2b0, 26, 0.28); halo.position.y = 10; g.add(halo);
     g.position.set(x0 + L + 24, 0, -40); g.scale.setScalar(0.75); set.add(g);
+    caption(set, x0 + L + 24, 14.5, -40, "Serra do Pilar", 2.2);
   }
 
   [[-6, -6, 1.1], [-12, -9, 1.3], [-16, -5.5, 1.0]].forEach(([x, z, sc]) => tree(set, x0 + x, z, sc));

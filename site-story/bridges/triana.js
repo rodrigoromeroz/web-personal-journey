@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { W, glow, lit, mat, mesh } from "../util.js";
-import { curbs, railing, lamps, sign, tree, palm } from "../props.js";
+import { curbs, railing, lamps, sign, tree, palm, caption } from "../props.js";
 
 const ALBERO = 0xd9b06a;
 
@@ -124,6 +124,8 @@ export function build({ set, x0, L, deckY }) {
   }
   torreDelOro(set, x0 + 54, quayTop, quayZ - 6, 1.15);
   giralda(set, x0 + 108, quayTop, quayZ - 44, 1);
+  caption(set, x0 + 54, quayTop + 21.5, quayZ - 6, "Torre del Oro", 3.4);
+  caption(set, x0 + 108, quayTop + 57, quayZ - 44, "La Giralda", 4.6);
 
   // Orilla de Triana: casas de colores de la calle Betis, mirando al río.
   const betis = [0xf4efe6, 0xe3b04b, 0xc8553d, 0xf4efe6, 0xe9a3a0, 0x9db4c8, 0xf0d9a0, 0xc8553d, 0xf4efe6, 0xe3b04b, 0x9db4c8, 0xe9a3a0];
@@ -152,6 +154,7 @@ export function build({ set, x0, L, deckY }) {
   const bell = mesh(new THREE.CylinderGeometry(0.7, 0.75, 6, 8), brick); bell.position.set(1.9, 3, -0.6); chapel.add(bell);
   const bellTop = mesh(new THREE.ConeGeometry(0.85, 1.3, 8), lit(0x3f7fb5, 0.5)); bellTop.position.set(1.9, 6.65, -0.6); chapel.add(bellTop);
   chapel.position.set(x0 + L + 2.6, 0, -4.6); set.add(chapel);
+  caption(set, x0 + L + 3.4, 7.6, -4.6, "Capilla del Carmen", 0.55);
 
   // Orilla de salida: naranjos y cartel.
   [[-5, -5.5, 0.9], [-10, -7, 1.0], [-15, -5.5, 0.95]].forEach(([x, zz, sc]) => tree(set, x0 + x, zz, sc, { oranges: true }));

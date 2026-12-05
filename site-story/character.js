@@ -102,6 +102,7 @@ export function makeCharacter() {
   const charmSlots = [[0, 0.03, -0.09], [0.02, 0.05, 0.08], [-0.05, 0.08, 0], [0.05, 0.11, -0.03], [-0.02, 0.13, 0.06]];
   let count = 0, bulge = 0, bulgeTarget = 0;
   let hopT = -1, stumbleT = -1, hit = false;
+  let jumpT = -1, jumpH = 0, crouchOn = false, crouchK = 0;
   const ease = (x) => x * x * (3 - 2 * x);
 
   const api = {
@@ -128,6 +129,14 @@ export function makeCharacter() {
     },
     packWorld(v) { return charms.getWorldPosition(v); },
     hop() { hopT = 0; },
+    // Salto: lo pide el jugador (o el paseo automático) para pasar una valla. Devuelve si ha saltado.
+    jump() { if (jumpT >= 0 || stumbleT >= 0) return false; jumpT = 0; return true; },
+    get height() { return jumpH; },                  // altura actual del salto, en metros
+    get airborne() { return jumpT >= 0; },
+    // Agacharse: se mantiene mientras `crouch` sea true; `ducked` dice si ya está lo bastante bajo.
+    set crouch(on) { crouchOn = on; },
+    get ducked() { return crouchK > 0.55; },
+    onLand: null,
     // Tropiezo: cae de bruces, se queda un instante en el suelo, se levanta y sacude la cabeza.
     stumble() { if (stumbleT < 0) { stumbleT = 0; hit = false; } },
     get stumbling() { return stumbleT >= 0; },
@@ -139,8 +148,15 @@ export function makeCharacter() {
       legs[0].rotation.z = s * 0.62 * amp; legs[1].rotation.z = -s * 0.62 * amp;
       arms[0].rotation.z = -s * 0.5 * amp; arms[1].rotation.z = s * 0.5 * amp;
       body.position.y = moving ? Math.abs(c) * 0.045 * amp : Math.sin(t * 1.8) * 0.006;
-      upper.rotation.z = THREE.MathUtils.lerp(upper.rotation.z, moving ? -0.07 * amp : 0, 0.1);
+      crouchK = THREE.MathUtils.lerp(crouchK, crouchOn && stumbleT < 0 && jumpT < 0 ? 1 : 0, 1 - Math.pow(0.00002, dt));
+      upper.rotation.z = THREE.MathUtils.lerp(upper.rotation.z, (moving ? -0.07 * amp : 0) - 0.95 * crouchK, crouchK > 0.02 ? 0.35 : 0.1);
       head.rotation.y = Math.sin(t * 0.6) * 0.12;
+      head.rotation.z = 0.55 * crouchK;                  // agachado, sigue mirando al frente
+      if (crouchK > 0.01) {                              // piernas abiertas en zancada baja y cadera abajo
+        legs[0].rotation.z = legs[0].rotation.z * (1 - 0.6 * crouchK) + 0.85 * crouchK;
+        legs[1].rotation.z = legs[1].rotation.z * (1 - 0.6 * crouchK) - 0.8 * crouchK;
+        body.position.y -= 0.3 * body.scale.y * crouchK;
+      }
       pack.rotation.z = s * 0.03 * amp;
       bulge = THREE.MathUtils.lerp(bulge, bulgeTarget, 1 - Math.pow(0.002, dt));
       bag.scale.set(0.8 + 0.035 * bulge, 0.92 + 0.012 * bulge, 0.92 + 0.014 * bulge);   // pensado para ~30 objetos en todo el juego
@@ -153,7 +169,19 @@ export function makeCharacter() {
         if (hopT >= 1) hopT = -1;
       }
 
+      if (jumpT >= 0) {                                  // salto: sube y baja en arco, piernas recogidas
+        jumpT += dt / 0.78;                              // salto largo: da margen para acertar con la valla
+        const k = Math.sin(Math.min(jumpT, 1) * Math.PI);
+        jumpH = k * 1.0;
+        body.position.y += jumpH;
+        legs[0].rotation.z = legs[0].rotation.z * (1 - k) + 0.95 * k;
+        legs[1].rotation.z = legs[1].rotation.z * (1 - k) - 0.45 * k;
+        arms.forEach((a, i) => (a.rotation.z = a.rotation.z * (1 - k) + (i ? -1.5 : 1.1) * k));
+        if (jumpT >= 1) { jumpT = -1; jumpH = 0; api.onLand?.(); }
+      }
+
       if (stumbleT >= 0) {
+        jumpT = -1; jumpH = 0;
         stumbleT += dt;
         const T = stumbleT;
         let pitch = 0;

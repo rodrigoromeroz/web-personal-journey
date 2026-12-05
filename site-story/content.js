@@ -146,18 +146,17 @@ export const STAGES = [
     bridgeNote: "Guadalquivir · Seville",
     bullets: [
       "Boom Tickets joined CoverManager in June 2024 to create its nightlife vertical.",
-      "Created and scaled CoverExperiences to €40M GTV a year, EBITDA-positive. Now at €60M+.",
-      "Onboarded tier-1 clients: O Beach, Lío Ibiza and Starlite Marbella.",
+      "Created and scaled the nightlife vertical to €30M GTV a year in the first 8 months, EBITDA-positive (now €60M+).",
+      "Onboarded tier-1 clients O Beach, Lío Ibiza and Starlite Marbella.",
     ],
     teaser: "The startup becomes a vertical inside a bigger company.",
     learning: "To be the best, stick to the best.",
     items: [
       { id: "vertical", at: 0.14, kind: "Milestones", label: "CoverExperiences", note: "", color: "#ff6a5c", icon: "blocks", members: [
         { kind: "Milestone", label: "Boom joins CoverManager", note: "June 2024." },
-        { kind: "Milestone", label: "CoverExperiences", note: "CoverManager's nightlife vertical, built on Boom Tickets." },
-        { kind: "Milestone", label: "A team of 30", note: "Leading the vertical." },
+        { kind: "Milestone", label: "CoverExperiences", note: "CoverManager's nightlife vertical." },
       ] },
-      { id: "gtv", at: 0.34, kind: "Result", label: "€40M GTV a year", note: "EBITDA-positive. Now at €60M+.", color: "#5fd6b0", icon: "trophy" },
+      { id: "gtv", at: 0.34, kind: "Result", label: "€30M GTV a year", note: "In the first 8 months, EBITDA-positive. Now at €60M+.", color: "#5fd6b0", icon: "trophy" },
       { id: "clients", at: 0.54, kind: "Result", label: "O Beach · Lío Ibiza · Starlite", note: "Tier-1 clients onboarded.", color: "#dfe6ff", icon: "medal" },
       { id: "best", at: 0.74, kind: "Learning", label: "Stick to the best", note: "To be the best, stick to the best.", color: "#6fb7ff", icon: "book" },
     ],
@@ -175,25 +174,26 @@ export const STAGES = [
     bridge: "Bir-Hakeim Bridge",
     bridgeNote: "Seine · Paris",
     bullets: [
-      "The goal: build a unicorn from Seville, a €1B valuation.",
+      "The target: a €1,000M company from Seville, Spain.",
       "CoverManager and Zenchef merge into HTG, backed by PSG.",
-      "Redesigned Support, Onboarding and Customer Success: first-hour resolution from 68% to 82%, with case volume up 49%.",
-      "Cut early churn by 57% and onboarding no-shows from 11% to 4%.",
-      "Sales turnaround in Southern Europe and LATAM: from about 70% of target to about 110%.",
-      "Defined and executed the launch strategy for the new core product.",
+      "Redesigned Support, Onboarding and Customer Success across 4 markets: first-hour resolution up 21%, with case volume up 49%.",
+      "Cut early churn by 57% and onboarding no-shows by 64%.",
+      "Turning around Southern Europe and LATAM: from 70% of target for 3 months to 110% in 2 months.",
+      "Defined and executed the launch strategy for the new core product (15,000+ customers).",
     ],
-    teaser: "The goal: build a unicorn from Seville. A €1B valuation.",
+    // HTG abre con el objetivo, redactado como en la web principal ("a €1,000M company from Seville, Spain").
+    teaser: "The target: a €1,000M company from Seville, Spain.",
     learning: "Work hard with people you can learn from early: it compounds.",
     items: [
-      { id: "unicorn", at: 0.13, kind: "Goal", label: "A unicorn from Seville", note: "The goal: a €1B valuation.", color: "#f2c14e", icon: "spark" },
+      { id: "unicorn", at: 0.13, kind: "Goal", label: "A €1,000M company from Seville", note: "The target.", color: "#f2c14e", icon: "spark" },
       { id: "merger", at: 0.33, kind: "Milestones", label: "HTG is born", note: "", color: "#ff8a5c", icon: "blocks", members: [
         { kind: "Milestone", label: "HTG is born", note: "CoverManager + Zenchef, backed by PSG." },
         { kind: "Milestone", label: "The new Cover", note: "Launch strategy for the new core product." },
       ] },
       { id: "results", at: 0.53, kind: "Results", label: "Three turnarounds", note: "", color: "#5fd6b0", icon: "trophy", members: [
-        { kind: "Result", label: "Resolution 68% → 82%", note: "First-hour, with case volume up 49%." },
-        { kind: "Result", label: "Early churn −57%", note: "Onboarding no-shows from 11% to 4%." },
-        { kind: "Result", label: "Sales: 70% → 110% of target", note: "Southern Europe and LATAM." },
+        { kind: "Result", label: "First-hour resolution +21%", note: "24-hour +14%, while case volume grew 49%." },
+        { kind: "Result", label: "Early churn −57%", note: "Onboarding no-shows −64%." },
+        { kind: "Result", label: "Sales: 70% → 110% of target", note: "Southern Europe and LATAM, in 2 months." },
       ] },
       { id: "compounds", at: 0.74, kind: "Learnings", label: "It compounds", note: "", color: "#6fb7ff", icon: "book", members: [
         { kind: "Learning", label: "It compounds", note: "Work hard with people you can learn from early." },
@@ -229,4 +229,4 @@ export const STAGES = [
 export const PHOTOS = [];
 
 // Total de objetos previstos en el juego completo (para la curva de interés compuesto del HUD).
-export const TOTAL_ITEMS = 38;   // todos los logros del juego: la curva del HUD llega al final en la última pantalla
+export const TOTAL_ITEMS = 37;   // todos los logros del juego: la curva del HUD llega al final en la última pantalla

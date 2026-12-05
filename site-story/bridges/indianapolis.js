@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { W, canvasTex, glow, mat, mesh } from "../util.js";
-import { curbs, railing, lamps, sign, tree } from "../props.js";
+import { curbs, railing, lamps, sign, tree, caption } from "../props.js";
 
 export function build({ set, x0, L, deckY }) {
   const stone = mat(0xb3a58f, { roughness: 0.92 });
@@ -69,8 +69,10 @@ export function build({ set, x0, L, deckY }) {
   rows.forEach(([x, w, h], i) => tower(x, Z - 6 + (i % 3) * 5, w, h, 12, i));
   rows.forEach(([x, w, h], i) => tower(x + 7, Z - 26, w * 0.9, h * 0.7 + 8, 12, i + 1));
   const ob = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.8, 26, 4), new THREE.MeshStandardMaterial({ color: 0x2a3160, emissive: 0xffd58a, emissiveIntensity: 0.12 }));
-  ob.position.set(x0 + 12, 12, Z + 18); ob.rotation.y = Math.PI / 4; set.add(ob);
-  const top = glow(0xffd58a, 6, 0.6); top.position.set(x0 + 12, 26, Z + 18); set.add(top);
+  ob.position.set(x0 + 84, 12, Z + 18); ob.rotation.y = Math.PI / 4; set.add(ob);
+  const top = glow(0xffd58a, 6, 0.6); top.position.set(x0 + 84, 26, Z + 18); set.add(top);
+  caption(set, x0 + 34, 87, Z, "Salesforce Tower", 6.5);
+  caption(set, x0 + 84, 29, Z + 18, "Soldiers' & Sailors' Monument", 4);     // el obelisco se movió a la derecha de la torre (antes en x0 + 12): juntos, los dos carteles se pisaban
 
   [[-16, -7, 1.3], [-9, -10, 1.1], [-22, -4, 1.5], [-13, -16, 1.6], [-4, -6.5, 0.9], [-28, -11, 1.4],
    [L + 4, -6.5, 1.2], [L + 10, -9, 1.5], [L + 16, -5, 1.1], [L + 7, -15, 1.3]].forEach(([x, z, s]) => tree(set, x0 + x, z, s));

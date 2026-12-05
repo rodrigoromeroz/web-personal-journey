@@ -78,14 +78,14 @@ export function lamps(group, xs, deckY, lift = 0.28) {
   return streaks;
 }
 
-export function sign(group, x, z, lines, { rot = -0.25, accent = "#f2c14e" } = {}) {
+export function sign(group, x, z, lines, { rot = -0.25, accent = "#e8766b" } = {}) {
   const tex = canvasTex(512, 256, (g, w, h) => {
-    g.fillStyle = "#0d1230"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#161514"; g.fillRect(0, 0, w, h);
     g.strokeStyle = accent; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20);
     g.textAlign = "center"; g.textBaseline = "middle";
     g.fillStyle = accent; g.font = "600 30px 'IBM Plex Mono', monospace";
     g.fillText(lines[0], w / 2, 62);
-    g.fillStyle = "#f3ecdd"; g.font = "800 68px 'Bricolage Grotesque', sans-serif";
+    g.fillStyle = "#ece9e3"; g.font = "400 84px 'Instrument Serif', Georgia, serif";
     g.fillText(lines[1], w / 2, 138);
     g.fillStyle = "rgba(243,236,221,0.7)"; g.font = "500 28px 'IBM Plex Mono', monospace";
     g.fillText(lines[2] || "", w / 2, 206);
@@ -94,12 +94,31 @@ export function sign(group, x, z, lines, { rot = -0.25, accent = "#f2c14e" } = {
   for (const dx of [-0.9, 0.9]) {
     const post = mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 8), iron); post.position.set(dx, 1.3, 0); grp.add(post);
   }
-  const board = mesh(new RoundedBoxGeometry(2.6, 1.3, 0.1, 3, 0.05), mat(0x0d1230));
+  const board = mesh(new RoundedBoxGeometry(2.6, 1.3, 0.1, 3, 0.05), mat(0x161514));
   board.position.set(0, 2.35, 0); grp.add(board);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.25), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.4 }));
   face.position.set(0, 2.35, 0.056); grp.add(face);
   grp.position.set(x, 0, z); grp.rotation.y = rot;
   group.add(grp);
+}
+
+// Cartelito flotante con el nombre de un monumento del paisaje (Rodrigo, 6 dic 2026).
+// `size` = alto en unidades de escena: cuanto más lejos el monumento, más grande. Mira siempre a cámara y no le afecta la niebla.
+// La cámara corta por arriba los monumentos altos y lejanos: el cartel baja hasta donde sí se ve (queda sobre el cuerpo del monumento).
+export const captions = [];
+export function caption(group, x, y, z, text, size = 4) {
+  size *= 1.25;
+  y = Math.min(y, 3 + 0.10 * (Math.abs(z) + 10) - size);       // depthTest off: farolas y casas de delante no lo cortan
+  const W = Math.max(190, Math.round(text.length * 27 + 70));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, map: canvasTex(W, 96, (g, w, h) => {
+    g.fillStyle = "rgba(18,18,17,0.78)"; g.beginPath(); g.roundRect(4, 12, w - 8, h - 30, 27); g.fill();
+    g.lineWidth = 3; g.strokeStyle = "rgba(243,236,221,0.55)"; g.stroke();
+    g.beginPath(); g.moveTo(w / 2 - 9, h - 19); g.lineTo(w / 2, h - 5); g.lineTo(w / 2 + 9, h - 19); g.closePath(); g.fillStyle = "rgba(243,236,221,0.55)"; g.fill();
+    g.fillStyle = "#f3ecdd"; g.font = "500 38px 'IBM Plex Mono', monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(text.toUpperCase(), w / 2, 40);
+  }) }));
+  s.scale.set(size * W / 96, size, 1); s.position.set(x, y + size / 2, z); s.renderOrder = 5; s.userData.text = text;
+  group.add(s); captions.push(s);
 }
 
 const trunkM = mat(0x2b2030), leafA = mat(0x1f4d48, { roughness: 0.9 }), leafB = mat(0x2b6a58, { roughness: 0.9 });

@@ -11,7 +11,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { STAGES, TOTAL_ITEMS, PHOTOS } from "./content.js";
 import { RED, AMBER, W, WATER, canvasTex, glowTex, glow, mat, mesh } from "./util.js";
-import { sign, checkpointArch, barrier } from "./props.js";
+import { sign, checkpointArch, barrier, captions } from "./props.js";
 import { makeCharacter } from "./character.js";
 import { build as buildIndianapolis } from "./bridges/indianapolis.js";
 import { build as buildTriana } from "./bridges/triana.js";
@@ -61,7 +61,7 @@ let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 } catch (err) {
-  location.replace("cv.html");           // sin WebGL no hay paseo: directo al CV
+  location.replace("../");           // sin WebGL no hay paseo: directo al CV
   throw err;
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -243,6 +243,53 @@ for (const st of stages) {
   st.setback = { ...sb, x, mesh: g, hit: false };
 }
 
+// Obstáculos: vallas que se saltan y barras bajo las que hay que agacharse, para que el paseo no sea todo recto.
+// Uno por puente (Rodrigo, 6 dic 2026), en el hueco más ancho entre logros, tropiezo y checkpoint; el tramo final no lleva. Si no la pasas bien, te caes y sigues.
+// En el paseo automático el personaje las pasa solo.
+const ageAt = (st, x) => st.def.ageFrom + (st.def.ageTo - st.def.ageFrom) * THREE.MathUtils.smoothstep(x, st.x0, st.x0 + st.L);
+for (const st of stages) {
+  st.obs = [];
+  if (st.final) continue;
+  const busy = [st.x0 + 2, ...st.items.map((i) => i.x), ...(st.setback ? [st.setback.x] : []), st.cpX - 3].sort((a, b) => a - b);
+  const gaps = busy.slice(1).map((b, i) => ({ x: (busy[i] + b) / 2, w: b - busy[i] })).filter((g) => g.w >= 3.6);
+  const spots = gaps.sort((a, b) => b.w - a.w).slice(0, 1).map((g) => g.x).sort((a, b) => a - b);
+  spots.forEach((x, k) => {
+    const type = (st.i + k) % 2 ? "duck" : "jump", y = deckY(x), g = new THREE.Group();
+    g.position.set(x, y, 0);
+    // Bien visibles de lejos: piezas gruesas con luz propia, halo, franja en el suelo y un cartel flotante que dice qué hacer.
+    const col = type === "jump" ? 0xffd23f : 0x4fd8ff;                  // amarillo = saltar, azul = agacharse (el rojo es de las barandillas)
+    const m = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.0, roughness: 0.4 });
+    const post = mat(0x1a1c2c, { roughness: 0.6 });
+    let top;
+    if (type === "jump") {
+      for (const z of [-1.0, 1.0]) { const p = mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.62, 10), post); p.position.set(0, 0.31, z); g.add(p); }
+      const bar = mesh(new RoundedBoxGeometry(0.14, 0.2, 2.2, 2, 0.05), m); bar.position.y = 0.58; g.add(bar);
+      const low = mesh(new RoundedBoxGeometry(0.1, 0.12, 2.0, 2, 0.04), m); low.position.y = 0.28; g.add(low);
+      const gl = glow(col, 3.2, 0.55); gl.position.y = 0.5; g.add(gl);
+      top = 1.9;
+    } else {
+      const sy = 0.7 + (0.3 * (ageAt(st, x) - 15)) / 7, H = 1.62 * sy;      // a la altura del personaje a esa edad: de pie no pasa
+      for (const z of [-1.15, 1.15]) { const p = mesh(new THREE.CylinderGeometry(0.08, 0.09, H + 0.45, 10), post); p.position.set(0, (H + 0.45) / 2, z); g.add(p); }
+      const beam = mesh(new RoundedBoxGeometry(0.22, 0.34, 2.45, 2, 0.06), m); beam.position.y = H + 0.17; g.add(beam);
+      const gl = glow(col, 3.6, 0.55); gl.position.y = H + 0.17; g.add(gl);
+      top = H + 1.25;
+    }
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.3), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55 }));
+    strip.rotation.x = -Math.PI / 2; strip.position.y = 0.05; g.add(strip);
+    const hex = "#" + col.toString(16).padStart(6, "0");
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, map: canvasTex(256, 128, (c, w, h) => {
+      c.fillStyle = "rgba(18,18,17,0.88)"; c.beginPath(); c.roundRect(6, 14, w - 12, h - 28, 46); c.fill();
+      c.lineWidth = 6; c.strokeStyle = hex; c.stroke();
+      c.fillStyle = hex; c.font = '600 46px "IBM Plex Mono", monospace'; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(type === "jump" ? "↑ JUMP" : "↓ DUCK", w / 2, h / 2 + 3);
+    }) }));
+    label.scale.set(1.9, 0.95, 1); label.position.set(x, y + top, 0); st.set.add(label);   // fuera del grupo: no se tumba con la valla
+    st.set.add(g);
+    st.obs.push({ type, x, mesh: g, down: false, label, top: y + top });
+  });
+}
+const hinted = { jump: false, duck: false };
+
 // ---------- Personaje ----------
 const hero = makeCharacter();
 scene.add(hero.root);
@@ -319,7 +366,7 @@ function showPickup(it) {
   $("pickup-list").innerHTML = it.members ? it.members.map((m) => `<li><b>${esc(m.label)}</b> · ${esc(m.note)}</li>`).join("") : "";
   $("pickup-xp").textContent = `Compound XP ${xpFor(total - w)} → ${xpFor(total)}`;
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
-  clearTimeout(pickupTimer); pickupTimer = setTimeout(() => el.classList.remove("show"), it.members ? 6000 : 4200);
+  clearTimeout(pickupTimer); pickupTimer = setTimeout(() => el.classList.remove("show"), innerWidth <= 820 ? 2800 : it.members ? 6000 : 4200);   // en móvil se va antes
 }
 
 let toastTimer;
@@ -391,7 +438,27 @@ function openDrawer() {
   fillSlot($("drawer-photo"), stagePhoto(d));
   drawer.classList.add("open"); drawer.setAttribute("aria-hidden", "false");
 }
-function closeDrawer() { drawer.classList.remove("open"); drawer.setAttribute("aria-hidden", "true"); }
+function closeDrawer() { drawer.classList.remove("open"); drawer.setAttribute("aria-hidden", "true"); bagOpen = false; }
+
+// Mochila: al pulsarla se abre una vista con lo recogido hasta ahora, por puentes, y el personaje se para (Rodrigo, 6 dic 2026).
+let bagOpen = false;
+function openBag() {
+  if (!started) return;
+  const groups = stages.map((st) => ({ d: st.def, got: st.items.filter((i) => i.state === "done") })).filter((g) => g.got.length);
+  $("drawer-body").innerHTML = `
+    <p class="eyebrow">Backpack · ${collected} of ${TOTAL_ITEMS}</p>
+    <h2>What I've picked up so far</h2>
+    <p class="card-org">Compound XP ${xpFor(collected)}</p>
+    ${groups.length ? groups.map((g) => `
+    <h3>Bridge ${esc(g.d.n)} · ${esc(g.d.title)}</h3>
+    <div class="rows">${g.got.flatMap(parts).map((it) => `<div class="row"><span>${esc(it.kind)}</span><span>${esc(it.label)}${it.note ? `<i> · ${esc(it.note)}</i>` : ""}</span></div>`).join("")}</div>`).join("")
+    : `<p class="bag-empty">Nothing yet. Keep walking: what you find on the bridges ends up here.</p>`}`;
+  bagOpen = true; setAuto(false); targetX = charX; keys.clear();
+  drawer.scrollTop = 0;
+  drawer.classList.add("open"); drawer.setAttribute("aria-hidden", "false");
+}
+$("inventory").addEventListener("click", openBag);
+$("inventory").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); openBag(); } });
 $("card-more").addEventListener("click", openDrawer);
 $("drawer-close").addEventListener("click", closeDrawer);
 
@@ -399,7 +466,6 @@ $("drawer-close").addEventListener("click", closeDrawer);
 let ageOverride = null;
 $("proto-age").addEventListener("input", (e) => { ageOverride = Number(e.target.value); $("proto-age-val").textContent = ageOverride; });
 $("proto-age").addEventListener("dblclick", () => { ageOverride = null; $("proto-age-val").textContent = "auto"; $("proto-age").value = 15; });
-$("proto-trip").addEventListener("click", () => hero.stumble());
 $("finale-again").addEventListener("click", () => jumpTo(0));
 
 // Pantalla previa: "Walk my story" arranca el recorrido; "Read the CV" va a cv.html. cv.html enlaza de vuelta con #walk.
@@ -409,7 +475,9 @@ function start() {
   started = true;
   document.body.classList.remove("prestart");
   $("intro").classList.add("gone");
-  toast("<b>Scroll</b>, hold <b>→</b> or swipe to walk");
+  toast(matchMedia("(pointer: coarse)").matches
+    ? "<b>Swipe sideways</b> to walk · <b>tap</b> to jump · <b>swipe down</b> to duck"
+    : "<b>Scroll</b>, hold <b>→</b> or swipe to walk · <b>↑</b> jump · <b>↓</b> duck");
 }
 $("start-story").addEventListener("click", start);
 // Compartir desde la pantalla final: hoja nativa en móvil, copiar enlace en escritorio.
@@ -421,6 +489,36 @@ $("finale-share").addEventListener("click", async () => {
     else { await navigator.clipboard.writeText(url); toast("<b>Link copied</b>"); }
   } catch { /* el usuario canceló */ }
 });
+
+// ---------- Pasos de todo el mundo ----------
+// Cada pisada del personaje suma a un contador común (D1 en Cloudflare, vía /api/steps). Se envían en lotes;
+// si el servidor no responde (o en local sin él), el contador simplemente no se enseña.
+const stepsEl = $("steps"), stepsVal = $("steps-value");
+let stepsServer = null, stepsPending = 0, stepsSending = 0, stepAcc = 0;
+const drawSteps = () => {
+  if (stepsServer === null) return;
+  stepsVal.textContent = (stepsServer + stepsPending + stepsSending).toLocaleString("en-US");
+  stepsEl.hidden = false;
+};
+function countSteps(phase) {
+  stepAcc += phase;
+  if (stepAcc < Math.PI) return;
+  const n = Math.floor(stepAcc / Math.PI); stepAcc -= n * Math.PI; stepsPending += n; drawSteps();
+}
+async function sendSteps(leaving = false) {
+  if (stepsSending || stepsPending < 1) return;
+  stepsSending = Math.min(stepsPending, 300); stepsPending -= stepsSending;
+  try {
+    const r = await fetch("/api/steps", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ steps: stepsSending }), keepalive: leaving });
+    if (!r.ok) throw 0;
+    stepsServer = (await r.json()).total - 0; stepsSending = 0;
+  } catch { stepsPending += stepsSending; stepsSending = 0; }      // se reintenta en el siguiente envío
+  drawSteps();
+}
+fetch("/api/steps").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && Number.isFinite(d.total)) { stepsServer = d.total; drawSteps(); } }).catch(() => {});
+setInterval(() => sendSteps(), 10000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sendSteps(true); });
+window.addEventListener("pagehide", () => sendSteps(true));
 
 // ---------- Entrada: scroll = andar ----------
 let charX = START + 3, targetX = charX, speed = 0;
@@ -438,10 +536,11 @@ window.addEventListener("wheel", (e) => {
 
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeDrawer();
-  if (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "d", "a", "w", "s", " "].includes(e.key)) {
-    if (e.target instanceof HTMLInputElement) return;
-    setAuto(false); keys.add(e.key); e.preventDefault();
-  }
+  if (e.target instanceof HTMLInputElement) return;
+  // Andar: ← → (o A / D). Saltar: espacio, ↑ o W. Agacharse: ↓ o S, mantenido.
+  if (["ArrowRight", "ArrowLeft", "d", "a"].includes(e.key)) { setAuto(false); keys.add(e.key); e.preventDefault(); }
+  else if ([" ", "ArrowUp", "w"].includes(e.key)) { e.preventDefault(); if (!e.repeat && started && !(e.target instanceof HTMLButtonElement)) hero.jump(); }
+  else if (["ArrowDown", "s"].includes(e.key)) { keys.add(e.key); e.preventDefault(); }
 });
 window.addEventListener("keyup", (e) => keys.delete(e.key));
 
@@ -452,6 +551,16 @@ for (const [id, key] of [["pad-back", "pad-"], ["pad-fwd", "pad+"]]) {
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => keys.delete(key));
   b.addEventListener("contextmenu", (e) => e.preventDefault());
 }
+
+// Botones de saltar, agacharse (mantenido) y caerse.
+$("pad-jump").addEventListener("pointerdown", (e) => { e.preventDefault(); if (started) hero.jump(); });
+{
+  const b = $("pad-duck");
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); keys.add("pad-duck"); duckUntil = performance.now() + 1400; try { b.setPointerCapture(e.pointerId); } catch {} });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => keys.delete("pad-duck"));
+}
+$("pad-fall").addEventListener("click", () => { if (started) hero.stumble(); });
+for (const id of ["pad-jump", "pad-duck", "pad-fall"]) $(id).addEventListener("contextmenu", (e) => e.preventDefault());
 
 // Paseo automático: anda solo, a paso tranquilo para que dé tiempo a leer; se para un momento en cada
 // checkpoint y se desactiva en cuanto el usuario toma el control (scroll, teclas, botones, arrastre) o llega al final.
@@ -473,17 +582,37 @@ function jumpTo(i) {
 }
 window.addEventListener("blur", () => keys.clear());
 
-let touch = null;
-canvas.addEventListener("touchstart", (e) => { const t = e.touches[0]; touch = { x: t.clientX, y: t.clientY }; }, { passive: true });
-canvas.addEventListener("touchmove", (e) => {
-  if (!touch) return;
-  const t = e.touches[0];
-  setAuto(false);
-  const dx = touch.x - t.clientX, dy = touch.y - t.clientY;
-  targetX += (Math.abs(dx) > Math.abs(dy) ? dx : dy) * 0.045 * paceOf(cur); clampTarget();
-  touch = { x: t.clientX, y: t.clientY };
+// Gestos sobre la escena (móvil): deslizar de lado = andar; toque corto o deslizar hacia arriba = saltar;
+// deslizar hacia abajo = agacharse un momento (no hace falta mantener). Así se puede andar con un dedo y saltar con otro.
+const COARSE = matchMedia("(pointer: coarse)").matches;
+let duckUntil = 0;
+const duckTap = () => { duckUntil = performance.now() + 1400; };
+const touches = new Map();
+canvas.addEventListener("touchstart", (e) => {
+  for (const t of e.changedTouches) touches.set(t.identifier, { x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, t0: performance.now(), walked: false });
 }, { passive: true });
-canvas.addEventListener("touchend", () => { touch = null; });
+canvas.addEventListener("touchmove", (e) => {
+  for (const t of e.changedTouches) {
+    const p = touches.get(t.identifier);
+    if (!p) continue;
+    const dx = p.x - t.clientX;
+    const horizontal = Math.abs(t.clientX - p.x0) > Math.abs(t.clientY - p.y0);
+    if (horizontal && Math.abs(t.clientX - p.x0) > 8) { p.walked = true; setAuto(false); targetX += dx * 0.045 * paceOf(cur); clampTarget(); }
+    p.x = t.clientX; p.y = t.clientY;
+  }
+}, { passive: true });
+canvas.addEventListener("touchend", (e) => {
+  for (const t of e.changedTouches) {
+    const p = touches.get(t.identifier);
+    touches.delete(t.identifier);
+    if (!p || p.walked || !started) continue;
+    const dx = t.clientX - p.x0, dy = t.clientY - p.y0, quick = performance.now() - p.t0 < 350;
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && quick) hero.jump();          // toque
+    else if (dy < -30 && Math.abs(dy) > Math.abs(dx)) hero.jump();              // deslizar hacia arriba
+    else if (dy > 30 && Math.abs(dy) > Math.abs(dx)) duckTap();                 // deslizar hacia abajo
+  }
+});
+canvas.addEventListener("touchcancel", (e) => { for (const t of e.changedTouches) touches.delete(t.identifier); });
 
 // ---------- Postproceso ----------
 const composer = new EffectComposer(renderer);
@@ -546,6 +675,7 @@ function shockwave(x, y, color) {
   });
 }
 
+hero.onLand = () => burst(new THREE.Vector3(charX, deckY(charX) + 0.05, 0), 0xb9b0a2, 12, 1.0);
 hero.onImpact = () => burst(new THREE.Vector3(charX + (hero.facing ? -0.9 : 0.9), deckY(charX) + 0.1, 0), 0xb9b0a2, 26, 1.5);
 
 function collect(it) {
@@ -584,8 +714,12 @@ function frame() {
 
   // Movimiento.
   let dir = 0;
-  if (keys.has("ArrowRight") || keys.has("d") || keys.has("ArrowDown") || keys.has("s") || keys.has(" ") || keys.has("pad+")) dir += 1;
-  if (keys.has("ArrowLeft") || keys.has("a") || keys.has("ArrowUp") || keys.has("w") || keys.has("pad-")) dir -= 1;
+  if (keys.has("ArrowRight") || keys.has("d") || keys.has("pad+")) dir += 1;
+  if (keys.has("ArrowLeft") || keys.has("a") || keys.has("pad-")) dir -= 1;
+  const prevX = charX;
+  // Saltar y agacharse llevan el paso puesto: sin tocar nada más, salta hacia delante y anda agachado.
+  const duckHeld = keys.has("ArrowDown") || keys.has("s") || keys.has("pad-duck") || performance.now() < duckUntil;
+  if (!dir && started && !jump && (hero.airborne || duckHeld)) dir = (hero.facing ? -1 : 1) * (hero.airborne ? 0.5 : 0.55);
   if (jump) {
     jump.t += dt / 0.4;
     if (!jump.done && jump.t >= 1) {
@@ -602,19 +736,46 @@ function frame() {
   }
   if (dir) targetX = THREE.MathUtils.clamp(charX + dir * 4 * pace, START, END);     // mantener pulsado = paso ligero
   if (hero.stumbling) { targetX = charX; speed = 0; }
-  if (!started) { targetX = charX; dir = 0; }           // hasta que elige recorrer la historia, no se anda
+  if (!started || bagOpen) { targetX = charX; dir = 0; }           // hasta que elige recorrer la historia, no se anda; con la mochila abierta, parado
 
   const dx = targetX - charX;
   const maxSpeed = (3.2 + Math.min(Math.abs(dx), 8) * 0.75) * pace;
-  const want = Math.abs(dx) < 0.02 ? 0 : Math.sign(dx) * Math.min(maxSpeed, Math.abs(dx) * 4);
+  const want = (Math.abs(dx) < 0.02 ? 0 : Math.sign(dx) * Math.min(maxSpeed, Math.abs(dx) * 4)) * (duckHeld ? 0.6 : 1);   // agachado anda más despacio
   speed = THREE.MathUtils.lerp(speed, want, 1 - Math.pow(0.0005, dt));
   const step = speed * dt;
   charX = THREE.MathUtils.clamp(charX + step, START, END);
   hero.phase += (Math.abs(step) * 3.4) / Math.sqrt(pace);       // zancada más larga a medida que crece
+  if (!jump) countSteps((Math.abs(step) * 3.4) / Math.sqrt(pace));
   if (Math.abs(speed) > 0.3) hero.facing = speed > 0 ? 0 : Math.PI;
   hero.root.rotation.y = THREE.MathUtils.lerp(hero.root.rotation.y, hero.facing, 1 - Math.pow(0.001, dt));
   const y = deckY(charX);
   hero.root.position.set(charX, y, 0);
+  // Obstáculos de la etapa: saltar las vallas y agacharse bajo las barras; si no, caída.
+  let duck = duckHeld;
+  for (const ob of stages[Math.max(cur, 0)].obs) {
+    const d = ob.x - charX, ahead = (speed >= 0 ? 1 : -1) * d;      // > 0: lo tiene por delante
+    if (ob.type === "jump") ob.mesh.rotation.z = THREE.MathUtils.lerp(ob.mesh.rotation.z, ob.down ? -1.35 : 0, 1 - Math.pow(0.002, dt));
+    ob.label.position.y = ob.top + Math.sin(t * 2.4) * 0.09;        // el cartel flota
+    if (ob.down) { if (Math.abs(d) > 2.5) ob.down = false; continue; }
+    if (auto) {                                                     // en automático las pasa solo
+      if (ob.type === "jump" && ahead > 0 && ahead < 0.95) hero.jump();
+      if (ob.type === "duck" && Math.abs(d) < 1.3) duck = true;
+    } else if (started && !hinted[ob.type] && ahead > 0 && ahead < 6) {
+      hinted[ob.type] = true;
+      toast(ob.type === "jump" ? (COARSE ? "<b>Jump</b> · tap the screen" : "<b>Jump</b> · space or ↑") : (COARSE ? "<b>Duck</b> · swipe down" : "<b>Duck</b> · hold ↓"));
+    }
+    // Cruzarlo andando; un salto de puente (teletransporte) no cuenta como haberlo atravesado.
+    const crossed = (prevX - ob.x) * (charX - ob.x) <= 0 && prevX !== charX && Math.abs(charX - prevX) < 1.5 && !jump;
+    if (crossed && !hero.stumbling) {                              // solo cuenta el instante en que la cruza
+      const ok = ob.type === "jump" ? hero.height > 0.2 : hero.ducked;
+      if (!ok) {
+        ob.down = true;
+        burst(new THREE.Vector3(ob.x, deckY(ob.x) + 0.6, 0), ob.type === "jump" ? 0xffd23f : 0x4fd8ff, 26, 2.2);
+        hero.stumble();
+      }
+    }
+  }
+  hero.crouch = duck;
   hero.update(dt, speed, t);
 
   // Etapa activa y fundido entre ciudades.
@@ -732,6 +893,9 @@ function frame() {
     camLook.lerp(tmp.set(st.x0 + (portrait ? 30 : 16), portrait ? 20 : 22, 0), fin);
   }
   st.update?.({ charX, t, fin, colors: doneColors });
+  // Los cartelitos de los monumentos se apagan mientras hay un aviso en pantalla: caen a la misma altura y se pisaban.
+  const capTo = $("toast").classList.contains("show") ? 0 : 1;
+  for (const c of captions) c.material.opacity += (capTo - c.material.opacity) * Math.min(1, dt * 8);
   scene.fog.near = st.final ? 12 : 30; scene.fog.far = st.final ? 105 : 300;      // el último puente, entre niebla
   scene.fog.color.copy(NIGHT).lerp(DAWN, fin);
   hemi.intensity = 1.25 + fin * 0.9;
@@ -742,7 +906,6 @@ function frame() {
     $("finale").setAttribute("aria-hidden", String(!finaleOn));
     if (finaleOn) {
       const falls = stages.filter((s) => s.setback?.hit).length;
-      $("finale-stats").textContent = `${collected} things in the backpack · ${stages.filter((s) => s.visited).length} bridges crossed · ${falls} fall${falls === 1 ? "" : "s"} · age 15 → 22`;
     }
   }
 
@@ -758,16 +921,34 @@ function frame() {
 
 // Ganchos para revisar el prototipo desde la consola.
 window.__game = {
+  captions: () => captions.filter((s) => s.parent.visible).map((s) => {       // dónde cae cada cartel en pantalla (0..1; fuera = no se ve)
+    const p = s.getWorldPosition(new THREE.Vector3()).project(camera);
+    return { text: s.userData.text, x: +((p.x + 1) / 2).toFixed(2), y: +((1 - p.y) / 2).toFixed(2), behind: p.z > 1 };
+  }),
   closeup: (on = true) => { closeup = on; },
   walkTo: (x) => { targetX = THREE.MathUtils.clamp(x, START, END); charX = THREE.MathUtils.clamp(x - Math.sign(x - charX) * 2, START, END); camReady = false; },
-  state: () => ({ charX, collected, age: hero.age, stage: cur }),
+  state: () => ({ charX, collected, age: hero.age, stage: cur, speed, height: hero.height, ducked: hero.ducked, stumbling: hero.stumbling }),
+  obstacles: () => stages.flatMap((s) => s.obs.map((o) => ({ stage: s.i, type: o.type, x: +o.x.toFixed(1), down: o.down }))),
+  jump: () => hero.jump(), duckTap: () => duckTap(), duck: (on = true) => { on ? keys.add("pad-duck") : keys.delete("pad-duck"); },
   collectAll: () => { for (const it of allItems) if (it.state === "idle") landed(it); for (const s of stages) if (!s.final) s.visited = true; },   // para probar la pantalla final
 };
 
 // Enlaces directos: #walk entra andando; #bridge-N salta al puente N.
 {
   const m = location.hash.match(/^#bridge-(\d)$/);
-  if (location.hash === "#walk") start();
+  if (location.hash === "#walk") {
+    // Pantalla de entrada: la frase se queda unos segundos (o hasta que tocan) y luego empieza el paseo.
+    const el = $("opening");
+    let done = false;
+    const go = () => {
+      if (done) return; done = true;
+      start(); el.classList.add("gone");
+      setTimeout(() => document.documentElement.classList.remove("opening"), 950);
+    };
+    setTimeout(go, Math.max(1500, 6500 - performance.now()));
+    el.addEventListener("pointerdown", go);
+    window.addEventListener("keydown", go, { once: true });
+  }
   else if (m && stages[m[1] - 1]) { start(); if (m[1] > 1) { const st = stages[m[1] - 1]; charX = targetX = st.x0 - 5; camReady = false; } }
 }
 

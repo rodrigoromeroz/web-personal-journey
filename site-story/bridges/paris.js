@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { W, AMBER, canvasTex, glow, lit, mat, mesh } from "../util.js";
-import { curbs, railing, sign, tree } from "../props.js";
+import { curbs, railing, sign, tree, caption } from "../props.js";
 
 function eiffel(group, x, y, z, H = 78) {
   const g = new THREE.Group();
@@ -151,6 +151,7 @@ export function build({ set, x0, L, deckY }) {
 
   // La torre, sobre el muelle y por delante de las fachadas: a esta distancia y escala cabe entera en el encuadre.
   eiffel(set, x0 + 85, quayTop, -108);
+  caption(set, x0 + 85, quayTop + 80, -108, "Eiffel Tower", 4.6);
 
   [[-5, -5.5, 1.0], [-11, -7.5, 1.2], [-16, -5.5, 1.1]].forEach(([x, z, sc]) => tree(set, x0 + x, z, sc));
   sign(set, x0 - 1.6, -3.3, ["BRIDGE 06", "Paris", "BIR-HAKEIM · 2025"]);

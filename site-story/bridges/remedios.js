@@ -3,7 +3,7 @@
 // encendida y las casetas de rayas. Guirnaldas de farolillos en el puente: es la etapa de ocio nocturno y eventos.
 import * as THREE from "three";
 import { W, canvasTex, glow, lit, mat, mesh } from "../util.js";
-import { curbs, railing, lamps, sign, tree, palm } from "../props.js";
+import { curbs, railing, lamps, sign, tree, palm, caption } from "../props.js";
 import { torreDelOro, giralda } from "./triana.js";
 
 export function build({ set, x0, L, deckY }) {
@@ -67,6 +67,8 @@ export function build({ set, x0, L, deckY }) {
   }
   torreDelOro(set, x0 + 44, quayTop, quayZ - 5, 1.5);
   giralda(set, x0 + 112, quayTop, quayZ - 56, 0.8);
+  caption(set, x0 + 44, quayTop + 28, quayZ - 5, "Torre del Oro", 2.9);
+  caption(set, x0 + 112, quayTop + 46, quayZ - 56, "La Giralda", 4.6);
 
   // Los Remedios: portada de la Feria, encendida.
   const portada = canvasTex(1024, 640, (g, w, h) => {
@@ -100,6 +102,7 @@ export function build({ set, x0, L, deckY }) {
   });
   const gate = new THREE.Mesh(new THREE.PlaneGeometry(32, 20), new THREE.MeshBasicMaterial({ map: portada, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }));
   gate.position.set(x0 + L + 22, 10, -24); gate.rotation.y = -0.3; set.add(gate);
+  caption(set, x0 + L + 22, 21, -24, "Feria de Abril", 1.7);
   const gateGlow = glow(0xffd58a, 40, 0.14); gateGlow.position.set(x0 + L + 22, 10, -23); set.add(gateGlow);
 
   // Casetas de rayas.
