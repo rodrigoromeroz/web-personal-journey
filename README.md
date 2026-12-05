@@ -14,9 +14,12 @@ If you like it, take it and make it yours (see below).
 - A last bridge, still being built, that lights up with everything you collected.
 - A shared step counter for everyone who walks it.
 
-## Stack
+## Technology Stack
 
-Static HTML/CSS/JS with Three.js from a CDN. No build step, no dependencies to install.
+- **3D**: Three.js, loaded from a CDN.
+- **Code**: plain HTML, CSS and JavaScript modules.
+- **Build**: none. No dependencies to install.
+- **Hosting**: static files on Cloudflare, plus a small Worker for the step counter.
 
 ## Make it yours
 
