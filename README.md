@@ -1,6 +1,6 @@
 # I find bridges
 
-My personal site as a small game: you walk seven bridges, from 15 to today, and pick up what happened on each one. Live at [rodrigoromeroz.com](https://rodrigoromeroz.com).
+My personal site as a small game: you walk seven bridges, from 15 to today, and pick up what happened on each one. Live at [rodrigoromeroz.com/story](https://rodrigoromeroz.com/story/).
 
 It started as a test: what can I build in about 1h with AI? This is where it ended up.
 
