@@ -1,6 +1,7 @@
-# Solo se publica la web del juego (site-story) y este README.
+# Solo se publica la web del juego (site-story) este README y la licencia.
 /*
 !/.gitignore
 !/README.md
+!/LICENSE
 !/site-story/
 .DS_Store
